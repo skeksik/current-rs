@@ -1,7 +1,7 @@
 # Current
 
-A cross-platform client for browsing, requesting and playing media from [Jellyfin](https://jellyfin.org),
-[Seerr](https://github.com/seerr-team/seerr) and [Stash](https://github.com/stashapp/stash), built on a shared Rust core with a native UI per platform (docs/decisions/0001-native-ui-per-platform.md).
+A cross-platform client for browsing, requesting and playing media from [Jellyfin](https://jellyfin.org) and
+[Seerr](https://github.com/seerr-team/seerr), built on a shared Rust core with a native UI per platform (docs/decisions/0001-native-ui-per-platform.md).
 
 ## Requirements
 - Rust through [rustup](https://rustup.rs); the exact toolchain is pinned in `rust-toolchain.toml` and installed on first use.
