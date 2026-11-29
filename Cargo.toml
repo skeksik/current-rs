@@ -38,7 +38,7 @@ tokio = { version = "=1.54.1", default-features = false }
 tokio-tungstenite = { version = "=0.30.0", default-features = false, features = ["handshake"] }
 tracing = "=0.1.44"
 uniffi = { version = "=0.31.0", default-features = false }
-url = "=2.5.8"
+url = "=2.5.9"
 windows-native-keyring-store = { version = "=1.1.0", default-features = false }
 
 [workspace.lints.rust]
