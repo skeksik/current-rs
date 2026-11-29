@@ -20,7 +20,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(HERE))
-from build import MSYS2_ROOT, msvc_env  # noqa: E402
+from build import MSYS2_ROOT, llvm_bin, msvc_env  # noqa: E402
 
 LGPL = "LGPL version 2.1 or later"
 ALLOWED_EXTERNAL_LIBS = {"LIBDAV1D"}
@@ -229,8 +229,7 @@ def main():
         sources = tomllib.load(f)["source"]
 
     env = msvc_env() if os.name == "nt" else dict(os.environ)
-    llvm = Path(os.environ.get("LLVM_DIR", r"C:\Program Files\LLVM")) / "bin"
-    env["PATH"] = str(llvm) + os.pathsep + env["PATH"]
+    env["PATH"] = str(llvm_bin()) + os.pathsep + env["PATH"]
 
     ffmpeg = check_ffmpeg_config(info)
     mpv = check_mpv_config(info)
