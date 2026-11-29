@@ -145,7 +145,8 @@ class Build:
         env = dict(os.environ)
         if os.name == "nt":
             env = msvc_env()
-        llvm = Path(os.environ.get("LLVM_DIR", r"C:\Program Files\LLVM")) / "bin"
+        llvm = llvm_bin()
+        log(f"LLVM from {llvm}")
         path = [self.tools / "nasm", self.tools / "pkgconf" / "bin", self.prefix / "bin", llvm]
         env["PATH"] = os.pathsep.join(str(p) for p in path) + os.pathsep + env["PATH"]
         env["INCLUDE"] = str(self.prefix / "include") + os.pathsep + env.get("INCLUDE", "")
@@ -376,12 +377,31 @@ class Build:
             self.stage(name, fn)
 
 
-def msvc_env():
-    """The environment of vcvars64.bat from the newest Visual Studio with the C++ x64 tools, found with vswhere."""
+def vs_install():
+    """The newest Visual Studio with the C++ x64 tools, found with vswhere."""
     vswhere = Path(os.environ["ProgramFiles(x86)"]) / "Microsoft Visual Studio" / "Installer" / "vswhere.exe"
     vs = subprocess.run([str(vswhere), "-latest", "-products", "*", "-requires", "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
                          "-property", "installationPath"], check=True, capture_output=True, text=True).stdout.strip()
-    vcvars = Path(vs) / "VC" / "Auxiliary" / "Build" / "vcvars64.bat"
+    return Path(vs)
+
+
+def llvm_bin():
+    """LLVM's bin folder: LLVM_DIR if set, else the clang that comes with that Visual Studio, else C:\\Program Files\\LLVM.
+
+    MSVC's STL accepts only the clang versions its own Visual Studio ships (error STL1000 otherwise), and a standalone LLVM can fall
+    behind it: MSVC 14.52 wants clang 22 while the runner image's LLVM is 20.1.8."""
+    if "LLVM_DIR" in os.environ:
+        return Path(os.environ["LLVM_DIR"]) / "bin"
+    if os.name == "nt":
+        bundled = vs_install() / "VC" / "Tools" / "Llvm" / "x64" / "bin"
+        if (bundled / "clang.exe").exists():
+            return bundled
+    return Path(r"C:\Program Files\LLVM") / "bin"
+
+
+def msvc_env():
+    """The environment of vcvars64.bat from the newest Visual Studio with the C++ x64 tools."""
+    vcvars = vs_install() / "VC" / "Auxiliary" / "Build" / "vcvars64.bat"
     # A string, not a list: cmd needs the quotes exactly as written.
     out = subprocess.run(f'cmd /s /c ""{vcvars}" >nul && set"', check=True, capture_output=True, text=True).stdout
     env = {}
