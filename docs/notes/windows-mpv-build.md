@@ -27,7 +27,7 @@ commit and tag. Versions were the newest releases on 2026-10-22.
 | dav1d | 1.5.4 | BSD-2-Clause | static in avcodec | Software AV1 |
 | fast_float, Vulkan-Headers | libplacebo's submodule commits | MIT; Apache-2.0 or MIT | headers compiled into libplacebo | libplacebo needs them even with Vulkan disabled |
 
-Build tools, not shipped: LLVM clang and clang-cl with lld-link (on the runner image), MSVC headers and libraries and the Windows SDK
+Build tools, not shipped: LLVM clang and clang-cl with lld-link (the LLVM that comes with Visual Studio on the image), MSVC headers and libraries and the Windows SDK
 (Visual Studio on the image, through `vcvars64.bat`), CMake and Python (image), meson and ninja (pip, versions pinned in the workflow),
 nasm 3.02 (official win64 zip, SHA-256 pinned), pkgconf 3.0.10 (built from source first), jinja and markupsafe (libplacebo's shader
 generator), and MSYS2's bash and make (on the image; FFmpeg's configure needs a POSIX shell). The licence check fails if any DLL
@@ -42,6 +42,12 @@ Visual C++ runtime (`vcruntime140.dll`, `msvcp140.dll` for the C++ parts).
 - **Compilers:** clang (GNU-style driver, MSVC ABI) with lld-link for the meson and CMake projects, as mpv's own Windows CI builds
   mpv and its dependencies (mpv v0.41.0, `.github/workflows/build.yml`); clang-cl for FFmpeg, whose configure supports the MSVC
   toolchain only through the cl-style driver.
+- **Which LLVM:** `LLVM_DIR` if set; otherwise the one Visual Studio installs with its C++ Clang component
+  (`VC\Tools\Llvm\x64`), from the same Visual Studio whose `vcvars64.bat` gives the MSVC headers; otherwise `C:\Program Files\LLVM`.
+  MSVC's STL refuses clang versions older than the one its Visual Studio ships (`yvals_core.h`, error STL1000), and a standalone
+  LLVM can lag behind: the image of 2026-11-23 has MSVC 14.52, which wants clang 22, next to LLVM 20.1.8 in `C:\Program Files\LLVM`,
+  and the harfbuzz stage failed on it (run 46233232703); Visual Studio's own clang there is 22.1.3 (run 46234455441).
+  `build-info.json` records the clang-cl and MSVC versions each build used.
 - **mpv:** `--auto-features=disabled`, then `-Dgpl=false -Dlibmpv=true -Dcplayer=false` and only `d3d11, shaderc, spirv-cross,
   d3d-hwaccel, wasapi, win32-threads, iconv, uchardet, lcms2, zlib` enabled; `-Dbuild-date=false`. Off: Lua and JavaScript scripting,
   OpenGL, Vulkan, libarchive, Blu-ray, DVD, CD, JPEG through libjpeg (screenshots use FFmpeg's encoders), and the media-session
@@ -107,8 +113,8 @@ The build cache is keyed on `build/mpv-windows/**` and the workflow file, so any
 everything; downloads are cached separately, keyed on `sources.toml`.
 
 ## Rebuilding locally
-On Windows 11 x64 with Visual Studio 2022 or later (C++ desktop workload), LLVM (clang, clang-cl, lld-link, llvm-readobj on `PATH`
-or in `C:\Program Files\LLVM`), CMake, Git, Python 3.11 or later with `pip install meson==1.12.1 ninja==1.13.2`, and MSYS2 at
+On Windows 11 x64 with Visual Studio 2022 or later (C++ desktop workload and its "C++ Clang Compiler for Windows" component, which
+brings the clang its STL expects; or a standalone LLVM in `C:\Program Files\LLVM` or `LLVM_DIR` that is at least as new), CMake, Git, Python 3.11 or later with `pip install meson==1.12.1 ninja==1.13.2`, and MSYS2 at
 `C:\msys64` with `pacman -S make diffutils`:
 ```
 python build\mpv-windows\build.py --work C:\mpvb
@@ -171,3 +177,5 @@ Not tried.
 - GitHub runner image `windows-latest` = Windows Server 2025 with Visual Studio 2026, image 20261007.264.1 (LLVM 20.1.8, CMake 4.4.4,
   Python 3.12, MSYS2 at `C:\msys64` not on `PATH`, no nasm or pkg-config):
   https://github.com/actions/runner-images/blob/main/images/windows/Windows2025-VS2026-Readme.md
+  Read again 2026-11-29: image 20261123.321.1 still lists LLVM 20.1.8, and Visual Studio's `Microsoft.VisualStudio.Component.VC.Llvm.Clang`
+  is installed; MSVC 14.52.37025 from the build log of run 46233232703.
